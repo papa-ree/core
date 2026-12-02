@@ -35,7 +35,7 @@ Route::group(['middleware' => ['web']], function () {
     })->name('login');
 
     // Menonaktifkan sisa route POST /login milik Fortify.
-    Route::post('/login', fn () => redirect()->route('login'));
+    Route::post('/login', fn() => redirect()->route('login'));
 
     Route::get('/force-login', function () {
         return Socialite::driver('keycloak')
@@ -47,18 +47,24 @@ Route::group(['middleware' => ['web']], function () {
         try {
             $user = Socialite::driver('keycloak')->user();
 
-            // Menggunakan 'username' karena 'nip' tidak ada di database
+            $nip = $user->getNickname() ?? ($user->user['preferred_username'] ?? null);
+            $username = $nip ?? $user->getEmail() ?? $user->getId();
+
             $authUser = User::firstOrCreate([
-                'username' => $user->getNickname(),
+                'username' => $username,
             ], [
                 'uuid' => $user->getId(),
                 'name' => $user->getName(),
+                'nip' => $nip,
                 'email' => $user->getEmail(),
-                'password' => bcrypt(Str::random(16)), // password random
+                'password' => bcrypt(Str::random(16)),
             ]);
 
-            // jika user baru maka set role sebagai guest
-            if (! $authUser->getRoleNames()->first()) {
+            if ($nip && $authUser->nip !== $nip) {
+                $authUser->update(['nip' => $nip]);
+            }
+
+            if (!$authUser->getRoleNames()->first()) {
                 $authUser->syncRoles('guest');
             }
 
@@ -70,7 +76,7 @@ Route::group(['middleware' => ['web']], function () {
                 }
                 $profile->save();
             } catch (Throwable $e) {
-                Log::error('SSO profile_sync gagal: '.$e->getMessage());
+                Log::error('SSO profile_sync gagal: ' . $e->getMessage());
             }
 
             Auth::login($authUser, true);
@@ -89,11 +95,11 @@ Route::group(['middleware' => ['web']], function () {
             return redirect()->to($redirectTo);
         } catch (InvalidStateException $e) {
             // User membatalkan / me-refresh halaman: cukup catat ke file, jangan ke Slack.
-            Log::channel('single')->warning('SSO invalid_state: '.$e->getMessage());
+            Log::channel('single')->warning('SSO invalid_state: ' . $e->getMessage());
 
             return redirect()->route('login')->with('sso_error', true);
         } catch (Throwable $e) {
-            Log::error('SSO callback gagal: '.$e->getMessage());
+            Log::error('SSO callback gagal: ' . $e->getMessage());
 
             return redirect()->route('login')->with('sso_error', true);
         }
@@ -111,7 +117,7 @@ Route::group(['middleware' => ['web']], function () {
     // Halaman lockout — ditampilkan saat user ter-blokir
     // Hanya bisa diakses jika ada data lockout di session (di-set oleh middleware CheckLoginRateLimit)
     Route::get('/entrance.gate/blocked', function () {
-        if (! session()->has('lockout_seconds')) {
+        if (!session()->has('lockout_seconds')) {
             return redirect()->route('entrance.gate');
         }
 
@@ -122,8 +128,8 @@ Route::group(['middleware' => ['web']], function () {
     Route::post('/entrance.gate', [AuthenticatedSessionController::class, 'store'])
         ->middleware(array_filter([
             'entrance_gate',
-            'guest:'.config('fortify.guard'),
-            config('fortify.limiters.login') ? 'throttle:'.config('fortify.limiters.login') : null,
+            'guest:' . config('fortify.guard'),
+            config('fortify.limiters.login') ? 'throttle:' . config('fortify.limiters.login') : null,
             'check_login_rate_limit',
             'recaptcha',
         ]))->name('entrance.gate.store');
