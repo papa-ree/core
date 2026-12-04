@@ -5,6 +5,8 @@
     'labelField' => 'itemTitle',
     'valueField' => 'itemSlug',
     'placeholder' => 'Pilih...',
+    'keyPrefix'  => '',
+    'id'         => null,
 ])
 
 <div
@@ -30,6 +32,7 @@
     <div class="relative">
         <button
             type="button"
+            @if($id) id="{{ $id }}" @endif
             x-on:click="open = !open"
             :aria-expanded="open"
             class="w-full flex items-center justify-between px-4 py-3 text-sm
@@ -81,13 +84,15 @@
                 @foreach ($items as $key => $item)
                     <button
                         type="button"
-                        wire:key="{{ $key }}"
+                        wire:key="{{ $keyPrefix }}{{ $key }}"
+                        @disabled($item['disabled'] ?? false)
                         x-on:click="selected = '{{ $item[$valueField] }}'; $wire.set('{{ $model }}', '{{ $item[$valueField] }}'); open = false;"
                         class="w-full flex items-center justify-between px-3 py-2.5 text-sm rounded-lg
                                text-gray-700 dark:text-gray-300
                                transition-colors duration-150
                                hover:bg-purple-50 dark:hover:bg-purple-900/20
-                               hover:text-purple-700 dark:hover:text-purple-400"
+                               hover:text-purple-700 dark:hover:text-purple-400
+                               disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent"
                         :class="selected === '{{ $item[$valueField] }}'
                             ? 'bg-purple-50 dark:bg-purple-900/20 text-purple-700 dark:text-purple-400 font-semibold'
                             : ''"
