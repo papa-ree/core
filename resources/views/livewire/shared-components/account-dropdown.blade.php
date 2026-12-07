@@ -2,42 +2,39 @@
     <div>
         <div class="hs-dropdown relative inline-flex [--placement:bottom-right] [--auto-close:inside]">
             <button type="button" id="hs-account-dropdown"
-                class="block rounded-full transition duration-300 bg-gray-100 text-gray-600 hover:bg-emerald-50 hover:border-emerald-200 hover:text-emerald-500 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-white/[.05] dark:hover:border-white/[.1] dark:hover:text-white">
-                <span class="inline-flex items-center justify-center group shrink-0 size-9">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
-                        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
-                        class="lucide lucide-user-round-icon lucide-user-round shrink-0 size-4">
-                        <circle cx="12" cy="8" r="5" />
-                        <path d="M20 21a8 8 0 0 0-16 0" />
-                    </svg>
-                </span>
+                class="flex size-10 items-center justify-center rounded-full border border-slate-200 bg-slate-100 text-slate-600 transition-colors duration-200 hover:border-slate-300 hover:bg-slate-200 hover:text-slate-700 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-2 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-slate-600 dark:hover:bg-slate-700 dark:hover:text-white dark:focus:ring-offset-slate-900"
+                aria-label="{{ __('Buka menu akun') }}">
+                <x-lucide-user class="size-4" />
             </button>
 
-            <div class="hs-dropdown-menu transition-[opacity,margin] duration hs-dropdown-open:opacity-100 opacity-0 hidden min-w-60 bg-white shadow-md rounded-lg p-2 dark:bg-gray-800 dark:border dark:border-gray-700"
+            <div class="hs-dropdown-menu transition-[opacity,margin] duration hs-dropdown-open:opacity-100 opacity-0 hidden w-64 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg dark:border-slate-700 dark:bg-slate-800"
                 aria-labelledby="hs-account-dropdown">
 
-                <div class="flex items-center justify-between px-5 py-3 -m-2 bg-gray-100 rounded-t-lg dark:bg-gray-700">
-                    <div class="">
-                        <p class="text-sm text-gray-500 dark:text-gray-400">{{ __("Signed in as") }}</p>
-                        <p class="text-sm font-medium text-gray-800 dark:text-gray-300">{{ auth()->user()->name }}</p>
-                        <p class="text-xs font-medium text-gray-500 dark:text-gray-300">{{ auth()->user()->username }}
-                        </p>
+                <div class="flex items-center gap-3 rounded-lg bg-slate-50 px-3 py-2.5 dark:bg-slate-700/50">
+                    <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-indigo-500 to-purple-600 text-white shadow-sm">
+                        <x-lucide-user class="size-4" />
+                    </span>
+                    <div class="min-w-0">
+                        <p class="truncate text-sm font-semibold text-slate-900 dark:text-white">{{ auth()->user()->name }}</p>
+                        <p class="truncate text-xs text-slate-500 dark:text-slate-400">{{ auth()->user()->username }}</p>
                     </div>
                 </div>
 
-                <div class="py-2 mt-2 first:pt-0 last:pb-0">
+                <div class="mt-1 space-y-0.5 py-1">
+                    @if (Route::has('rakaca.profile.index'))
+                        <x-core::dropdown-link href="{{ route('rakaca.profile.index') }}" wire:navigate
+                            class="flex items-center gap-x-3.5 rounded-lg">
+                            <x-lucide-user class="size-4 shrink-0" />
+                            {{ __('Profil') }}
+                        </x-core::dropdown-link>
+                    @endif
 
                     <form method="POST" action="{{ route('logout') }}" x-data>
                         @csrf
 
                         <x-core::dropdown-link href="{{ route('logout') }}" @click.prevent="$root.submit();"
-                            class="flex items-center gap-x-3.5">
-                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2"
-                                stroke="currentColor" class="w-4 h-4">
-                                <path stroke-linecap="round" stroke-linejoin="round"
-                                    d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15m3 0 3-3m0 0-3-3m3 3H9" />
-                            </svg>
-
+                            class="flex items-center gap-x-3.5 rounded-lg">
+                            <x-lucide-log-out class="size-4 shrink-0" />
                             {{ __('Log Out') }}
                         </x-core::dropdown-link>
                     </form>
