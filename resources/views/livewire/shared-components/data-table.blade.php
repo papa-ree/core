@@ -57,6 +57,16 @@ new class extends Component {
     public string $queryUsing         = '';
 
     /**
+     * Pemetaan `activeFilters` ke query untuk filter yang bukan kolom
+     * langsung (relasi, gabungan kondisi).
+     *
+     * Format `Kelas::metode`; metode menerima
+     * `(Builder $builder, array $activeFilters)`. Bila diisi, callback ini
+     * menggantikan `where(kolom, nilai)` bawaan untuk SEMUA filter.
+     */
+    public string $filterUsing        = '';
+
+    /**
      * Filter dropdown yang dirender sendiri oleh tabel.
      *
      * Bentuk per filter:
@@ -115,6 +125,7 @@ new class extends Component {
         string $searchPlaceholder  = '',
         string $searchUsing        = '',
         string $queryUsing         = '',
+        string $filterUsing        = '',
     ): void {
         $this->model               = $model;
         $this->rowView             = $rowView;
@@ -134,6 +145,7 @@ new class extends Component {
         $this->searchPlaceholder   = $searchPlaceholder;
         $this->searchUsing         = $searchUsing;
         $this->queryUsing          = $queryUsing;
+        $this->filterUsing         = $filterUsing;
     }
 
     public function sort(string $field): void
@@ -248,13 +260,20 @@ new class extends Component {
                 $builder->where($col, $val);
             }
         }
-        foreach ($this->activeFilters as $col => $val) {
-            if ($val === null) {
-                $builder->whereNull($col);
-            } elseif (is_string($val) && trim($val) === 'null') {
-                $builder->whereNull($col);
-            } elseif ($val !== '' && $val !== null) {
-                $builder->where($col, $val);
+        if ($this->filterUsing) {
+            [$class, $method] = explode('::', $this->filterUsing, 2);
+            if (class_exists($class) && method_exists($class, $method)) {
+                $class::$method($builder, $this->activeFilters);
+            }
+        } else {
+            foreach ($this->activeFilters as $col => $val) {
+                if ($val === null) {
+                    $builder->whereNull($col);
+                } elseif (is_string($val) && trim($val) === 'null') {
+                    $builder->whereNull($col);
+                } elseif ($val !== '' && $val !== null) {
+                    $builder->where($col, $val);
+                }
             }
         }
         if ($this->query && $this->searchUsing) {
@@ -337,15 +356,16 @@ new class extends Component {
                                             <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1.5">
                                                 {{ $filter['label'] ?? '' }}
                                             </label>
+                                            {{-- Opsi diberi warna sendiri: popup <option> memakai warna OS di beberapa browser. --}}
                                             <select wire:model.live="activeFilters.{{ $filter['key'] }}"
-                                                class="block w-full rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 text-sm focus:border-indigo-500 focus:ring-indigo-500">
-                                                <option value="">{{ $filter['allLabel'] ?? __('Semua') }}</option>
+                                                class="block w-full rounded-lg border-gray-300 bg-white text-sm text-gray-900 focus:border-indigo-500 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200">
+                                                <option class="bg-white text-gray-900 dark:bg-gray-800 dark:text-gray-200" value="">{{ $filter['allLabel'] ?? __('Semua') }}</option>
                                                 @foreach($filter['options'] ?? [] as $optionValue => $optionLabel)
-                                                    <option value="{{ $optionValue }}">{{ $optionLabel }}</option>
+                                                    <option class="bg-white text-gray-900 dark:bg-gray-800 dark:text-gray-200" value="{{ $optionValue }}">{{ $optionLabel }}</option>
                                                 @endforeach
                                                 @if(isset($filter['nullLabel']))
                                                     {{-- Nilai 'null' adalah sentinel untuk whereNull. --}}
-                                                    <option value="null">{{ $filter['nullLabel'] }}</option>
+                                                    <option class="bg-white text-gray-900 dark:bg-gray-800 dark:text-gray-200" value="null">{{ $filter['nullLabel'] }}</option>
                                                 @endif
                                             </select>
                                         </div>
@@ -354,7 +374,7 @@ new class extends Component {
                                     {{ $slot('filters') }}
                                 </div>
                                 <div class="pt-3 mt-3 border-t border-gray-100 dark:border-gray-700 flex justify-end">
-                                    <button type="button" wire:click="resetAllFilters" class="py-1.5 px-3 text-xs font-medium rounded-lg border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-300 transition-all">Reset Filters</button>
+                                    <button type="button" wire:click="resetAllFilters" class="py-1.5 px-3 text-xs font-medium rounded-lg border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-600 transition-all">Reset Filters</button>
                                 </div>
                             </div>
                         </div>
