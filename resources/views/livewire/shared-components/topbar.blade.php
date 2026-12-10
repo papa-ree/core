@@ -35,6 +35,9 @@
 
         {{-- ========== Right Side Actions ========== --}}
         <div class="ml-auto flex shrink-0 items-center gap-1 sm:gap-1.5">
+            {{-- Notifications --}}
+            <livewire:core.shared-components.push-notifications />
+
             {{-- Theme Toggle --}}
             <div class="flex size-11 items-center justify-center rounded-xl transition-colors hover:bg-slate-100 dark:hover:bg-slate-800">
                 <x-core::dark-mode-toggle />
