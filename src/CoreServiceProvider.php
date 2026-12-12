@@ -21,14 +21,20 @@ use Bale\Core\Middleware\SetLocale;
 use Bale\Core\Middleware\VerifyCaptcha;
 use Bale\Core\Models\UserProfile;
 use Bale\Core\Services\MenuRegistry;
+use GuzzleHttp\Client;
+use GuzzleHttp\Psr7\HttpFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schedule;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Livewire\Component as LivewireComponent;
 use Livewire\Livewire;
+use Minishlink\WebPush\WebPush;
+use NotificationChannels\WebPush\WebPushChannel;
 use Spatie\Activitylog\Actions\CleanActivityLogAction;
 use Spatie\Permission\Middleware\PermissionMiddleware;
 use Spatie\Permission\Middleware\RoleMiddleware;
@@ -55,6 +61,66 @@ class CoreServiceProvider extends ServiceProvider
         $this->app->singleton(MenuRegistry::class);
 
         $this->registerCommands();
+
+        $this->registerWebPushLogger();
+    }
+
+    /**
+     * minishlink/web-push memakai trigger_error(E_USER_NOTICE) saat ekstensi
+     * GMP/BCMath tidak ada; Laravel mengubah notice itu menjadi ErrorException
+     * sehingga pengiriman push ikut gagal. Beri library logger agar peringatan
+     * tetap tercatat sebagai notice, bukan error.
+     */
+    protected function registerWebPushLogger(): void
+    {
+        if (! class_exists(WebPushChannel::class) || ! class_exists(WebPush::class)) {
+            return;
+        }
+
+        // Binding vendor didaftarkan saat boot; tunggu semua provider selesai.
+        $this->app->booted(function (): void {
+            $this->app->when(WebPushChannel::class)
+                ->needs(WebPush::class)
+                ->give(fn (): WebPush => $this->makeWebPush());
+        });
+    }
+
+    protected function makeWebPush(): WebPush
+    {
+        $config = (array) config('webpush');
+        $vapid = (array) ($config['vapid'] ?? []);
+        $options = (array) ($config['client_options'] ?? []);
+        $auth = [];
+
+        if (! empty($vapid['public_key']) && ! empty($vapid['private_key'])) {
+            $auth['VAPID'] = [
+                'publicKey' => $vapid['public_key'],
+                'privateKey' => $vapid['private_key'],
+                'subject' => ! empty($vapid['subject']) ? $vapid['subject'] : url('/'),
+            ];
+
+            if (! empty($vapid['pem_file'])) {
+                $auth['VAPID']['pemFile'] = Str::startsWith($vapid['pem_file'], 'storage')
+                    ? base_path($vapid['pem_file'])
+                    : $vapid['pem_file'];
+            }
+        }
+
+        $client = version_compare(Application::VERSION, '13.13.0', '<')
+            ? new Client(['timeout' => 30, ...$options])
+            : Http::timeout(30)->withOptions($options)->buildClient();
+
+        return (new WebPush(
+            $auth,
+            [],
+            $client,
+            new HttpFactory,
+            new HttpFactory,
+            null,
+            logger(),
+        ))
+            ->setReuseVAPIDHeaders(true)
+            ->setAutomaticPadding($config['automatic_padding'] ?? true);
     }
 
     protected function registerCommands(): void
