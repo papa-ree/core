@@ -342,6 +342,8 @@
                             @endforelse
                         </div>
     
+                        <x-core::input-error for="selectedRoles.*" />
+
                         <div class="flex items-center justify-end gap-3 pt-4 border-t border-gray-100 dark:border-gray-800">
                             <x-core::secondary-button wire:click="cancel" type="button" label="{{ __('Discard') }}" />
                             <x-core::button type="submit" label="{{ __('Assign Roles') }}" spinner="updateRoles">

@@ -70,9 +70,19 @@ class Edit extends Component
     #[Computed]
     public function availableRoles()
     {
-        return Role::with('permissions')
-            ->unless(auth()->user()->hasRole('root'), fn ($query) => $query->where('name', '!=', 'root'))
-            ->get();
+        $roles = Role::with('permissions')->get();
+
+        if (auth()->user()->hasRole('root')) {
+            return $roles;
+        }
+
+        // Selain root hanya boleh memberi role yang semua izinnya ia miliki; role yang sudah dipegang user tetap boleh dipertahankan.
+        $owned = auth()->user()->getAllPermissions()->pluck('name');
+        $current = $this->user->roles->pluck('name');
+
+        return $roles->filter(fn (Role $role) => $role->name !== 'root'
+            && ($current->contains($role->name) || $role->permissions->pluck('name')->diff($owned)->isEmpty()))
+            ->values();
     }
 
     public function updateBasicInfo()
@@ -116,7 +126,7 @@ class Edit extends Component
         $this->validate([
             'selectedRoles' => ['array'],
             'selectedRoles.*' => [Rule::in($this->availableRoles->pluck('name'))],
-        ]);
+        ], ['selectedRoles.*.in' => __('Anda hanya bisa memberi role yang semua izinnya Anda miliki.')]);
 
         // Sync multiple roles using Spatie's syncRoles method
         $user->syncRoles($this->selectedRoles);

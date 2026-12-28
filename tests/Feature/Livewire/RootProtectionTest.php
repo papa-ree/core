@@ -54,6 +54,30 @@ it('tetap mengizinkan admin memberi role biasa dan root memberi role root', func
     expect($this->member->fresh()->hasRole('root'))->toBeTrue();
 });
 
+it('menolak admin memberi role yang izinnya tidak ia miliki, tetapi mempertahankan role lama', function () {
+    Permission::findOrCreate('bale-post.delete', 'web');
+    Role::findOrCreate('editor', 'web')->givePermissionTo('bale-post.delete');
+
+    Livewire::actingAs($this->admin)
+        ->test(UserEdit::class, ['id' => $this->admin->id])
+        ->set('selectedRoles', ['admin', 'editor'])
+        ->call('updateRoles')
+        ->assertHasErrors('selectedRoles.1')
+        ->assertSee(__('Anda hanya bisa memberi role yang semua izinnya Anda miliki.'));
+
+    expect($this->admin->fresh()->hasRole('editor'))->toBeFalse();
+
+    $this->member->assignRole('editor');
+
+    Livewire::actingAs($this->admin)
+        ->test(UserEdit::class, ['id' => $this->member->id])
+        ->set('selectedRoles', ['admin', 'editor'])
+        ->call('updateRoles')
+        ->assertHasNoErrors();
+
+    expect($this->member->fresh()->hasAllRoles(['admin', 'editor']))->toBeTrue();
+});
+
 it('menutup akun dan role root dari admin', function () {
     $this->actingAs($this->admin);
 
