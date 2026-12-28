@@ -79,7 +79,7 @@ Route::group(['middleware' => ['web']], function () {
                 Log::error('SSO profile_sync gagal: ' . $e->getMessage());
             }
 
-            Auth::login($authUser, true);
+            Auth::login($authUser);
 
             $tokenResponse = $user->accessTokenResponseBody;
 
