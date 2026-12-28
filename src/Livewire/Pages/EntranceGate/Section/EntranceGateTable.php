@@ -24,6 +24,8 @@ class EntranceGateTable extends Component
 
     protected string $modelClass = EntranceGateAllowlist::class;
 
+    protected string $deletePermission = 'entrance-gate.delete';
+
     public function mount(): void
     {
         if (! auth()->user()?->can('entrance-gate.read')) {
@@ -34,10 +36,6 @@ class EntranceGateTable extends Component
     #[On('deleteEntranceGateIp')]
     public function deleteEntranceGateIp(int|string $id): void
     {
-        if (! auth()->user()?->can('entrance-gate.delete')) {
-            abort(403, 'Unauthorized action.');
-        }
-
         $this->deleteItem($id);
     }
 

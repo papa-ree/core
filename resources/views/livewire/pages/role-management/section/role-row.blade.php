@@ -46,13 +46,13 @@
         </span>
     </td>
     <td class="px-4 py-4 whitespace-nowrap w-px">
-        @canany(['role.update', 'role.delete'])
+        @if(auth()->user()->canAny(['role.update', 'role.delete']) && ($record->name !== 'root' || auth()->user()->hasRole('root')))
             <livewire:core.shared-components.item-actions
                 :editUrl="route('role.edit', $record->id)"
-                :deleteId="$record->id"
+                :deleteId="auth()->user()->can('role.delete') ? $record->id : null"
                 :navigate="false"
                 wire:key="role-actions-{{ $record->id }}"
                 confirmMessage="{{ __('Are you sure you want to delete this role?') }}" />
-        @endcanany
+        @endif
     </td>
 </tr>

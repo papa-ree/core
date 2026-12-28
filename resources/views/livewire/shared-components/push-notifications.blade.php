@@ -6,14 +6,33 @@
                 subscribed: false,
                 busy: false,
 
-                init() {
+                async init() {
                     if (! this.supported) { return; }
 
-                    navigator.serviceWorker.ready
-                        .then(async (registration) => {
-                            this.subscribed = Boolean(await registration.pushManager.getSubscription());
-                        })
-                        .catch(() => {});
+                    try {
+                        const subscription = await (await this.worker()).pushManager.getSubscription();
+                        this.subscribed = subscription !== null && await this.sync(subscription);
+                    } catch (error) {
+                        console.warn('Push notification:', error);
+                    }
+                },
+
+                async worker() {
+                    await navigator.serviceWorker.register(@js(route('core.service-worker', [], false)));
+
+                    return navigator.serviceWorker.ready;
+                },
+
+                // Baris di server bisa hilang atau milik akun lain; cukup dicocokkan sekali per sesi tab.
+                async sync(subscription) {
+                    const owner = @js((string) auth()->id()) + '|' + subscription.endpoint;
+
+                    if (sessionStorage.getItem('bale-push') === owner) { return true; }
+                    if (! await $wire.saveSubscription(subscription.toJSON())) { return false; }
+
+                    sessionStorage.setItem('bale-push', owner);
+
+                    return true;
                 },
 
                 decode(key) {
@@ -28,27 +47,40 @@
                     this.busy = true;
 
                     try {
-                        const registration = await navigator.serviceWorker.ready;
+                        // Safari menolak permintaan izin yang tidak langsung berasal dari klik.
+                        if (! this.subscribed && await Notification.requestPermission() !== 'granted') {
+                            window.showToast(@js(__('Izin notifikasi belum diberikan. Aktifkan lewat pengaturan situs di browser.')), 'warning');
+                            return;
+                        }
+
+                        const registration = await this.worker();
                         const existing = await registration.pushManager.getSubscription();
 
-                        if (existing) {
-                            await $wire.deleteSubscription(existing.endpoint);
-                            await existing.unsubscribe();
+                        if (this.subscribed) {
+                            if (existing) {
+                                await $wire.deleteSubscription(existing.endpoint);
+                                await existing.unsubscribe();
+                            }
+
+                            sessionStorage.removeItem('bale-push');
                             this.subscribed = false;
                             return;
                         }
 
-                        if (await Notification.requestPermission() !== 'granted') { return; }
+                        // Langganan lama bisa memakai kunci VAPID yang sudah diganti.
+                        await existing?.unsubscribe();
 
                         const subscription = await registration.pushManager.subscribe({
                             userVisibleOnly: true,
                             applicationServerKey: this.decode(@js($vapidPublicKey)),
                         });
 
-                        await $wire.saveSubscription(subscription.toJSON());
+                        if (! await this.sync(subscription)) { throw new Error('Subscription rejected'); }
+
                         this.subscribed = true;
                     } catch (error) {
-                        this.subscribed = false;
+                        console.error('Push notification:', error);
+                        window.showToast(@js(__('Pengaturan notifikasi browser gagal diubah. Coba lagi.')), 'error');
                     } finally {
                         this.busy = false;
                     }

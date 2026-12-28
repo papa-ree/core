@@ -45,13 +45,13 @@
 
     {{-- Actions --}}
     <td class="px-6 py-4 whitespace-nowrap w-px">
-        @can('user-management.delete')
+        @if(auth()->user()->can('user-management.delete') && (! $record->hasRole('root') || auth()->user()->hasRole('root')))
             <livewire:core.shared-components.item-actions
                 :editUrl="route('user-management.edit', $record->id)"
                 :deleteId="$record->id"
                 :navigate="false"
                 wire:key="user-actions-{{ $record->id }}"
                 confirmMessage="{{ __('Are you sure you want to delete this user?') }}" />
-        @endcan
+        @endif
     </td>
 </tr>

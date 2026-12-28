@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 use Spatie\Permission\Models\Role;
@@ -15,6 +16,7 @@ use Spatie\Permission\Models\Role;
 #[Title('Edit User')]
 class Edit extends Component
 {
+    #[Locked]
     public $userId;
 
     public $name;
@@ -39,7 +41,7 @@ class Edit extends Component
             abort(403, 'Unauthorized action.');
         }
 
-        $user = User::with('roles')->findOrFail($id);
+        $user = $this->findEditableUser($id);
 
         $this->userId = $user->id;
         $this->name = $user->name;
@@ -68,7 +70,9 @@ class Edit extends Component
     #[Computed]
     public function availableRoles()
     {
-        return Role::with('permissions')->get();
+        return Role::with('permissions')
+            ->unless(auth()->user()->hasRole('root'), fn ($query) => $query->where('name', '!=', 'root'))
+            ->get();
     }
 
     public function updateBasicInfo()
@@ -77,14 +81,14 @@ class Edit extends Component
             abort(403, 'Unauthorized action.');
         }
 
+        $user = $this->findEditableUser($this->userId);
+
         $validated = $this->validate([
             'name' => ['required', 'string', 'max:255'],
             'username' => ['required', 'string', 'max:255', Rule::unique('users', 'username')->ignore($this->userId)],
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($this->userId)],
             'password' => ['nullable', 'string', 'min:8', 'confirmed'],
         ]);
-
-        $user = User::findOrFail($this->userId);
 
         $data = [
             'name' => $validated['name'],
@@ -107,12 +111,26 @@ class Edit extends Component
             abort(403, 'Unauthorized action.');
         }
 
-        $user = User::findOrFail($this->userId);
+        $user = $this->findEditableUser($this->userId);
+
+        $this->validate([
+            'selectedRoles' => ['array'],
+            'selectedRoles.*' => [Rule::in($this->availableRoles->pluck('name'))],
+        ]);
 
         // Sync multiple roles using Spatie's syncRoles method
         $user->syncRoles($this->selectedRoles);
 
         $this->dispatch('toast', message: 'User roles updated successfully.', type: 'success');
+    }
+
+    private function findEditableUser($id): User
+    {
+        $user = User::with('roles')->findOrFail($id);
+
+        abort_if($user->hasRole('root') && ! auth()->user()->hasRole('root'), 403);
+
+        return $user;
     }
 
     public function cancel()

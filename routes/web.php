@@ -20,6 +20,12 @@ use Bale\Core\Livewire\Pages\UserManagement\Index as UserManagementIndex;
 use Bale\Core\Livewire\Pages\WpTools\SqlMigrator\Index as SqlMigratorIndex;
 use Illuminate\Support\Facades\Route;
 
+// Harus di root domain: scope service worker mengikuti path file-nya.
+Route::get('/sw.js', fn () => response()->file(__DIR__.'/../resources/js/sw.js', [
+    'Content-Type' => 'text/javascript; charset=utf-8',
+    'Cache-Control' => 'no-cache',
+]))->name('core.service-worker');
+
 Route::middleware([
     'auth',
     'web',

@@ -20,6 +20,7 @@ trait HasDeleteOption
     /**
      * Komponen WAJIB mengisi:
      * protected string $modelClass = Model::class;
+     * protected string $deletePermission = 'fitur.delete';
      */
     protected function getModelClass(): string
     {
@@ -32,6 +33,9 @@ trait HasDeleteOption
 
     public function performDelete(string $message = 'Item deleted successfully!')
     {
+        // `deleteItem` bisa dipanggil langsung dari browser, jadi izin dicek di sini.
+        abort_unless(auth()->user()?->can($this->deletePermission ?? ''), 403);
+
         $modelClass = $this->getModelClass();
 
         $item = (new $modelClass)->find($this->deleteId);

@@ -52,10 +52,10 @@
                 :type="hidePassword ? 'password' : 'text'"
                 {{ $disabled ? 'disabled' : '' }}
                 {{ $autofocus ? 'autofocus' : '' }}
-                name="password"
-                id="password"
-                autocomplete="off"
                 {!! $attributes->merge([
+                    'name' => 'password',
+                    'id' => 'password',
+                    'autocomplete' => 'new-password',
                     'class' => 'py-3 px-4 block w-full border-gray-200 rounded-md text-sm
                                 focus:border-purple-300 focus:ring-purple-300
                                 dark:bg-slate-900 dark:border-gray-700

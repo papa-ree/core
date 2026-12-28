@@ -18,7 +18,7 @@ class PushNotifications extends Component
      * Simpan langganan push perangkat. Kunci & token berasal dari browser,
      * bukan rahasia server, jadi cukup divalidasi bentuknya.
      */
-    public function saveSubscription(array $subscription): void
+    public function saveSubscription(array $subscription): bool
     {
         $user = Auth::user();
 
@@ -35,10 +35,12 @@ class PushNotifications extends Component
             || ! is_string($key) || $key === ''
             || ! is_string($token) || $token === ''
         ) {
-            return;
+            return false;
         }
 
         $user->updatePushSubscription($endpoint, $key, $token);
+
+        return true;
     }
 
     public function deleteSubscription(string $endpoint): void

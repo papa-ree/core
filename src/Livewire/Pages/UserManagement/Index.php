@@ -48,6 +48,8 @@ class Index extends Component
             return;
         }
 
+        abort_if($user->hasRole('root') && ! auth()->user()->hasRole('root'), 403);
+
         $user->delete();
 
         $this->dispatch('toast', message: 'User deleted successfully.', type: 'success');

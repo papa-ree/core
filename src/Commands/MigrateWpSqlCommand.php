@@ -164,13 +164,8 @@ class MigrateWpSqlCommand extends Command
         }
 
         $chainMedia = ! (bool) $this->option('no-chain');
-        config(['core.wp_migration.chain_media' => $chainMedia]);
-
-        $chainThumbnails = ! (bool) $this->option('no-chain-thumbnails');
-
-        if (! $chainThumbnails) {
-            config(['core.wp_migration.chain_thumbnails' => false]);
-        }
+        $chainThumbnails = ! (bool) $this->option('no-chain-thumbnails')
+            && (bool) config('core.wp_migration.chain_thumbnails', true);
 
         // The thumbnail stage only downloads from the host of --wp-base (or a
         // local --source-dir mirror): a dump is untrusted input, so its `guid`
@@ -195,6 +190,8 @@ class MigrateWpSqlCommand extends Command
 
         $meta = [
             'slug' => $slug,
+            'chain_media' => $chainMedia,
+            'chain_thumbnails' => $chainThumbnails,
             'wp_base' => $this->option('wp-base') ?: null,
             'source_dir' => $this->option('source-dir') ?: null,
             'quarantine_dir' => $this->option('quarantine-dir') ?: null,
@@ -225,7 +222,7 @@ class MigrateWpSqlCommand extends Command
 
         if ($chainMedia) {
             $stages = ['media'];
-            if (config('core.wp_migration.chain_thumbnails')) {
+            if ($chainThumbnails) {
                 $stages[] = 'thumbnail';
             }
             $this->comment(sprintf(

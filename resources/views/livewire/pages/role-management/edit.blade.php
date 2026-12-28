@@ -81,6 +81,8 @@
                         </div>
                     </div>
 
+                    <x-core::input-error for="selectedPermissions.*" class="px-6 py-3" />
+
                     <!-- Footer Action -->
                     <div class="p-6 border-t border-gray-100 dark:border-slate-800 bg-white dark:bg-slate-900 flex items-center justify-between">
                         <x-core::secondary-button type="button" link href="{{ route('role.index') }}" label="Cancel" />

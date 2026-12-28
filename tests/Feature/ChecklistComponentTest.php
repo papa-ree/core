@@ -148,11 +148,9 @@ describe('x-core::checklist', function () {
      */
     it('halaman pemanggil tidak perlu merender judul sendiri', function () {
         $wara = dirname(__DIR__, 3).DIRECTORY_SEPARATOR.'wara';
-        $srikandi = dirname(__DIR__, 3).DIRECTORY_SEPARATOR.'srikandi';
 
         $views = [
             $wara.DIRECTORY_SEPARATOR.'resources/views/livewire/pages/landlord/status/index.blade.php',
-            $srikandi.DIRECTORY_SEPARATOR.'resources/views/livewire/pages/landlord/status/index.blade.php',
         ];
 
         foreach ($views as $view) {

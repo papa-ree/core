@@ -524,3 +524,23 @@ it('registers the thumbnail chain on the media batch callbacks', function () {
     Bus::assertBatched(fn ($batch) => ($batch->thenCallbacks()[0] ?? null) instanceof StartWpThumbnailRunJob
         && ($batch->finallyCallbacks()[0] ?? null) instanceof StartWpThumbnailRunJob);
 });
+
+it('follows the stages stored on the run instead of the worker config', function () {
+    Bus::fake();
+
+    $service = app(WpMigrationRunService::class);
+    $run = $service->createSqlRun(
+        'bale-1',
+        'author-1',
+        [['ID' => '1', 'post_title' => 'A']],
+        ['slug' => 'dindik', 'chain_media' => false, 'chain_thumbnails' => false],
+        ['1' => ['attachment_id' => '10', 'url' => 'https://old.test/a.jpg', 'mime' => 'image/jpeg']],
+    );
+
+    wp_service_imported($run->id, [wp_service_post('A', 'a')]);
+
+    $service->chainMedia($run->id);
+
+    expect(config('core.wp_migration.chain_media'))->toBeTrue()
+        ->and(WpMigrationRun::where('parent_id', $run->id)->count())->toBe(0);
+});

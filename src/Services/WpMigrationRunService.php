@@ -371,7 +371,7 @@ class WpMigrationRunService
         // resolved by a previous invocation.
         $this->finish($sqlRun);
 
-        if ($this->shouldChainMedia()) {
+        if ($meta['chain_media'] ?? config('core.wp_migration.chain_media', true)) {
             $mediaRun = $this->childRun($sqlRunId, 'media');
 
             if ($mediaRun) {
@@ -433,7 +433,9 @@ class WpMigrationRunService
             return;
         }
 
-        $run = $this->shouldChainThumbnails() ? $this->startThumbnailRunFromSql($sqlRun) : null;
+        $run = ($meta['chain_thumbnails'] ?? config('core.wp_migration.chain_thumbnails', true))
+            ? $this->startThumbnailRunFromSql($sqlRun)
+            : null;
 
         $sqlRun->forceFill([
             'meta' => array_merge($meta, ['thumbnail_run_id' => $run?->id]),
@@ -642,15 +644,5 @@ class WpMigrationRunService
     protected function itemLabel(WpMigrationItem $item): string
     {
         return (string) ($item->result['title'] ?? $item->post_id ?? $item->wp_post_id ?? 'post');
-    }
-
-    protected function shouldChainMedia(): bool
-    {
-        return (bool) config('core.wp_migration.chain_media', true);
-    }
-
-    protected function shouldChainThumbnails(): bool
-    {
-        return (bool) config('core.wp_migration.chain_thumbnails', true);
     }
 }

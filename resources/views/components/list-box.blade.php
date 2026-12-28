@@ -1,7 +1,6 @@
 @assets
     <script defer src="https://unpkg.com/@alpinejs/ui@3.15.2/dist/cdn.min.js"></script>
 @endassets
-@dump($items)
 @props([
     'items' => [],
     'valueField' => 'id',

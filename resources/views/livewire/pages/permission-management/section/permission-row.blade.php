@@ -23,7 +23,7 @@
         @canany(['permission.update', 'permission.delete'])
             <livewire:core.shared-components.item-actions
                 :editUrl="route('permission.edit', $record->id)"
-                :deleteId="$record->id"
+                :deleteId="auth()->user()->can('permission.delete') ? $record->id : null"
                 :navigate="false"
                 wire:key="permission-actions-{{ $record->id }}"
                 confirmMessage="{{ __('Are you sure you want to delete this permission?') }}" />

@@ -256,17 +256,15 @@ class Index extends Component
                 return;
             }
 
-            config([
-                'core.wp_migration.chain_media' => $this->chainMedia,
-                'core.wp_migration.chain_thumbnails' => $this->chainThumbnails,
-            ]);
-
             $run = app(WpMigrationRunService::class)->startSqlRun(
                 baleId: $bale->id,
                 authorId: $this->selectedAuthorId,
                 posts: $posts,
                 meta: [
                     'slug' => (string) $bale->slug,
+                    // Tahap lanjutan berjalan di worker, jadi pilihannya disimpan di run.
+                    'chain_media' => $this->chainMedia,
+                    'chain_thumbnails' => $this->chainThumbnails,
                     'wp_base' => $this->wpBase ?: null,
                     'table_prefix' => $this->tablePrefix,
                     'repair_encoding' => $this->fixEncoding,

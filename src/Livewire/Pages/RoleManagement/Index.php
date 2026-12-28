@@ -35,7 +35,10 @@ class Index extends Component
             abort(403, 'Unauthorized action.');
         }
 
-        Role::findOrFail($id)->delete();
+        $role = Role::findOrFail($id);
+        abort_if($role->name === 'root' && ! auth()->user()->hasRole('root'), 403);
+
+        $role->delete();
 
         $this->dispatch('toast', message: 'Role deleted successfully.', type: 'success');
         $this->dispatch('paginated');

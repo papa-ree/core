@@ -4,6 +4,7 @@ namespace Bale\Core\Controllers;
 
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class MediaController
 {
@@ -13,6 +14,9 @@ class MediaController
 
         // Bersihkan path dari karakter null byte yang mungkin terselip
         $path = str_replace(chr(0), '', $path);
+
+        // Berkas pengajuan warga hanya boleh dibuka lewat rute berizin di rakaca.
+        abort_if(Str::contains($path, 'rakaca-submission', ignoreCase: true), 404);
 
         $disk = Storage::disk(app()->isProduction() ? 's3' : 'public');
 
@@ -51,6 +55,9 @@ class MediaController
             }, 200, [
                 'Content-Type' => $mime,
                 'Cache-Control' => 'max-age=31536000, public', // Cache agresif (1 tahun)
+                'X-Content-Type-Options' => 'nosniff',
+                // SVG bisa memuat skrip. Sebagai unduhan ia tetap tampil di <img>.
+                ...($mime === 'image/svg+xml' ? ['Content-Disposition' => 'attachment'] : []),
             ]);
 
         } catch (\Throwable $th) {

@@ -26,15 +26,32 @@ new class extends Component {
 
     #[Locked]
     public string $model = '';
+    #[Locked]
     public array  $columns            = [];
+    #[Locked]
     public array  $with               = [];
+    #[Locked]
     public array  $withCount          = [];
+    #[Locked]
     public array  $searchable         = [];
+    #[Locked]
     public array  $constraints        = [];
+    #[Locked]
     public string $connection         = '';
+    #[Locked]
     public string $connectionResolver = '';
     public string $deleteEvent        = 'deleteItem';
+
+    /**
+     * Izin untuk hapus bawaan. Kosong = tabel tidak menghapus apa pun dan
+     * halaman induk yang menangani `deleteItem`.
+     */
+    #[Locked]
+    public string $deletePermission   = '';
+
+    #[Locked]
     public string $rowView            = '';
+    #[Locked]
     public string $cardView           = '';
     public string $searchPlaceholder  = '';
 
@@ -46,6 +63,7 @@ new class extends Component {
      * kolom pencarian bukan teks biasa — mis. NIK yang disimpan terenkripsi
      * dan dicocokkan lewat hash.
      */
+    #[Locked]
     public string $searchUsing        = '';
 
     /**
@@ -54,6 +72,7 @@ new class extends Component {
      *
      * Format `Kelas::metode`; metode menerima `(Builder $builder)`.
      */
+    #[Locked]
     public string $queryUsing         = '';
 
     /**
@@ -64,6 +83,7 @@ new class extends Component {
      * `(Builder $builder, array $activeFilters)`. Bila diisi, callback ini
      * menggantikan `where(kolom, nilai)` bawaan untuk SEMUA filter.
      */
+    #[Locked]
     public string $filterUsing        = '';
 
     /**
@@ -83,6 +103,7 @@ new class extends Component {
      * tabel ini. Akibatnya `wire:model` di dalam slot tidak akan pernah
      * mengubah query tabel.
      */
+    #[Locked]
     public array  $filterOptions      = [];
 
     #[Url(history: true)]
@@ -126,6 +147,7 @@ new class extends Component {
         string $searchUsing        = '',
         string $queryUsing         = '',
         string $filterUsing        = '',
+        string $deletePermission   = '',
     ): void {
         $this->model               = $model;
         $this->rowView             = $rowView;
@@ -146,6 +168,7 @@ new class extends Component {
         $this->searchUsing         = $searchUsing;
         $this->queryUsing          = $queryUsing;
         $this->filterUsing         = $filterUsing;
+        $this->deletePermission    = $deletePermission;
     }
 
     public function sort(string $field): void
@@ -206,6 +229,12 @@ new class extends Component {
     #[On('deleteItem')]
     public function deleteItem(int|string $id): void
     {
+        if ($this->deletePermission === '') {
+            return;
+        }
+
+        abort_unless(auth()->user()?->can($this->deletePermission), 403);
+
         $modelClass = $this->model;
         if (! class_exists($modelClass)) {
             return;
@@ -225,6 +254,7 @@ new class extends Component {
     }
 
     #[On('refresh')]
+    #[On('paginated')]
     public function refresh(): void
     {
         unset($this->records);
