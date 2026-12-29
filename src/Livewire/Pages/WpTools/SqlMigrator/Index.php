@@ -137,9 +137,10 @@ class Index extends Component
     // Lifecycle
     // -----------------------------------------------------------------------
 
-    public function mount(): void
+    // boot() berjalan di setiap permintaan, jadi daftar user tenant dan unggahan ikut terjaga.
+    public function boot(): void
     {
-        $this->checkAccess();
+        abort_unless(auth()->user()?->can('wp-tool.create'), 403);
     }
 
     /**
@@ -187,7 +188,6 @@ class Index extends Component
      */
     public function import(): void
     {
-        $this->checkAccess();
         $this->validate();
 
         $this->reset(['fatalError', 'runId']);
@@ -371,17 +371,6 @@ class Index extends Component
             $this->fatalError = __('Failed to read the uploaded SQL file: ').$e->getMessage();
 
             return null;
-        }
-    }
-
-    // -----------------------------------------------------------------------
-    // Permission Guard
-    // -----------------------------------------------------------------------
-
-    public function checkAccess(): void
-    {
-        if (! auth()->check()) {
-            abort(403);
         }
     }
 

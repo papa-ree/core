@@ -38,6 +38,7 @@ final class CorePermissions
         'entrance-gate.create',
         'entrance-gate.update',
         'entrance-gate.delete',
+        'wp-tool.create',
         'dashboard',
     ];
 }

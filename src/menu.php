@@ -61,7 +61,7 @@ return [
                     'label' => 'WP Tools',
                     'url' => 'wp-tools/sql-migrator',
                     'icon' => 'database-zap',
-                    'permission' => 'wp-tool.read',
+                    'permission' => 'wp-tool.create',
                 ],
             ],
         ],
