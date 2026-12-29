@@ -130,3 +130,48 @@ it('mengunci id user yang sedang diedit', function () {
         ->test(UserEdit::class, ['id' => $this->member->id])
         ->set('userId', $this->root->id);
 })->throws(CannotUpdateLockedPropertyException::class);
+
+it('menolak admin mengubah data login akun yang izinnya lebih tinggi', function (string $field, string $value) {
+    Permission::findOrCreate('bale-post.delete', 'web');
+    $this->member->givePermissionTo('bale-post.delete');
+    $before = $this->member->fresh()->only(['username', 'email', 'password']);
+
+    Livewire::actingAs($this->admin)
+        ->test(UserEdit::class, ['id' => $this->member->id])
+        ->set($field, $value)
+        ->set('password_confirmation', $field === 'password' ? $value : '')
+        ->call('updateBasicInfo')
+        ->assertHasErrors($field);
+
+    expect($this->member->fresh()->only(['username', 'email', 'password']))->toBe($before);
+})->with([
+    ['username', 'username-baru'],
+    ['email', 'baru@example.test'],
+    ['password', 'sandi-baru-123'],
+]);
+
+it('tetap mengizinkan ubah nama, ubah akun setara, dan ubah oleh root', function () {
+    Permission::findOrCreate('bale-post.delete', 'web');
+    $higher = User::factory()->create()->givePermissionTo('bale-post.delete');
+
+    Livewire::actingAs($this->admin)
+        ->test(UserEdit::class, ['id' => $higher->id])
+        ->set('name', 'Nama Baru')
+        ->call('updateBasicInfo')
+        ->assertHasNoErrors();
+
+    Livewire::actingAs($this->admin)
+        ->test(UserEdit::class, ['id' => $this->member->id])
+        ->set('username', 'anggota-baru')
+        ->call('updateBasicInfo')
+        ->assertHasNoErrors();
+
+    Livewire::actingAs($this->root)
+        ->test(UserEdit::class, ['id' => $higher->id])
+        ->set('username', 'dari-root')
+        ->call('updateBasicInfo')
+        ->assertHasNoErrors();
+
+    expect($higher->fresh()->only(['name', 'username']))->toBe(['name' => 'Nama Baru', 'username' => 'dari-root'])
+        ->and($this->member->fresh()->username)->toBe('anggota-baru');
+});

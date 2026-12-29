@@ -3,8 +3,10 @@
 namespace Bale\Core\Livewire\Pages\UserManagement;
 
 use App\Models\User;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
@@ -110,7 +112,19 @@ class Edit extends Component
             $data['password'] = Hash::make($validated['password']);
         }
 
-        $user->update($data);
+        $user->fill($data);
+
+        // SSO mencocokkan akun lewat username, jadi mengubah data login akun yang izinnya lebih tinggi sama dengan mengambil alih akun itu.
+        $locked = array_keys(Arr::only($user->getDirty(), ['username', 'email', 'password']));
+
+        if ($locked !== [] && ! $this->ownsAllPermissionsOf($user)) {
+            throw ValidationException::withMessages(array_fill_keys(
+                $locked,
+                __('Anda tidak bisa mengubah data login akun yang izinnya lebih tinggi dari Anda.')
+            ));
+        }
+
+        $user->save();
 
         $this->dispatch('toast', message: 'User basic info updated successfully.', type: 'success');
     }
@@ -132,6 +146,12 @@ class Edit extends Component
         $user->syncRoles($this->selectedRoles);
 
         $this->dispatch('toast', message: 'User roles updated successfully.', type: 'success');
+    }
+
+    private function ownsAllPermissionsOf(User $user): bool
+    {
+        return auth()->user()->hasRole('root')
+            || $user->getAllPermissions()->pluck('name')->diff(auth()->user()->getAllPermissions()->pluck('name'))->isEmpty();
     }
 
     private function findEditableUser($id): User
