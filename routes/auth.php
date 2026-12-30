@@ -81,14 +81,7 @@ Route::group(['middleware' => ['web']], function () {
 
             Auth::login($authUser);
 
-            $tokenResponse = $user->accessTokenResponseBody;
-
-            session([
-                'keycloak_id_token' => $tokenResponse['id_token'] ?? null,
-                'keycloak_access_token' => $tokenResponse['access_token'] ?? null,
-                'keycloak_refresh_token' => $tokenResponse['refresh_token'] ?? null,
-                'keycloak_token_expires_at' => now()->addSeconds($tokenResponse['expires_in'] ?? 300)->timestamp,
-            ]);
+            session(['login_via_sso' => true]);
 
             $redirectTo = session()->pull('sso_redirect_back', route('dashboard'));
 

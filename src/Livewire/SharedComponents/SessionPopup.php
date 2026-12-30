@@ -17,7 +17,7 @@ class SessionPopup extends Component
 
     public function mount(): void
     {
-        $this->isSso = session()->has('keycloak_id_token');
+        $this->isSso = session()->has('login_via_sso');
 
         if (Auth::check()) {
             $this->isLoggedIn = true;
